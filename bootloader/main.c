@@ -44,40 +44,50 @@ static void uart_puts(const char *str)
 extern void jump_to_application(uint32_t address)
     __attribute__((noreturn));
 
-int main(void)
-{
+static void try_boot_slot(uint32_t base, const char *name) {
+    uart_puts("Checking Slot ");
+    uart_puts(name);
+    uart_puts("...\n");
+
+    const char *error =
+        image_validate(base, APP_SLOT_SIZE);
+
+    if (error != 0) {
+        uart_puts("Firmware rejected: ");
+        uart_puts(error);
+        uart_puts("\n");
+        return;
+    }
+
+    uart_puts("Firmware validation successful\n");
+    uart_puts("Booting Slot ");
+    uart_puts(name);
+    uart_puts("\n");
+
+    jump_to_application(base + IMAGE_HEADER_SIZE);
+}
+
+
+int main(void) {
     uart_init();
 
     uart_puts("\nBootloader started\n");
 
-    if (initialized_value == 1234 && zero_value == 0) {
+    if (initialized_value == 1234 &&
+        zero_value == 0) {
         uart_puts("Memory initialized OK\n");
-    } else {
-        uart_puts("Memory initialization fail\n");
     }
 
-    uart_puts("ARM cortex-m3 is running\n");
+    /* Try primary firmware */
+    try_boot_slot(SLOT_A_BASE, "A");
 
-    // vector table validation
-    uart_puts("Validating firmware...\n");
+    /* Only reached if Slot A is invalid */
+    uart_puts("Attempting fallback...\n");
 
-    const char *error = image_validate(
-        APP_SLOT_BASE,
-        APP_SLOT_SIZE
-    );
+    try_boot_slot(SLOT_B_BASE, "B");
 
-    if (error == 0) {
-        uart_puts("Firmware validation successful\n");
-        uart_puts("Jumping to application...\n");
-
-        jump_to_application(
-            APP_SLOT_BASE + IMAGE_HEADER_SIZE
-        );
-    }
-
-    uart_puts("Firmware rejected: ");
-    uart_puts(error);
-    uart_puts("\n");
+    /* Neither slot could be booted */
+    uart_puts("No valid firmware available!\n");
 
     while (1) {
         __asm volatile ("wfi");

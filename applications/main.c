@@ -40,14 +40,22 @@ static void uart_puts(const char *str)
     }
 }
 
-int main(void)
-{
+
+int main(void) {
     uart_init();
 
-    uart_puts("\nApplication started!\n");
+#if APP_SLOT == 2
+    uart_puts("\nApplication B started!\n");
+    uart_puts("Firmware version 2 running\n");
+#else
+    uart_puts("\nApplication A started!\n");
+    uart_puts("Firmware version 1 running\n");
+#endif
+
     uart_puts("Bootloader handoff successful.\n");
 
-    if (initialized_value == 1234 && zero_value == 0) {
+    if (initialized_value == 1234 &&
+        zero_value == 0) {
         uart_puts("Application memory initialized OK\n");
     }
 
@@ -55,3 +63,4 @@ int main(void)
         __asm volatile ("wfi");
     }
 }
+

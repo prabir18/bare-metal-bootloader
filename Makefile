@@ -8,11 +8,18 @@ CFLAGS = -mcpu=cortex-m3 -mthumb \
 LDFLAGS = -nostdlib
 
 BOOT = build/bootloader.elf
-APP = build/application.elf
-APP_BIN = build/application.bin
-APP_IMG = build/application.img
 
-IMAGE ?= $(APP_IMG)
+APP_A = build/application_a.elf
+APP_B = build/application_b.elf
+
+BIN_A = build/application_a.bin
+BIN_B = build/application_b.bin
+
+IMG_A = build/application_a.img
+IMG_B = build/application_b.img
+
+IMAGE_A ?= $(IMG_A)
+IMAGE_B ?= $(IMG_B)
 
 BOOT_SRC = bootloader/startup.s \
            bootloader/main.c \
@@ -24,31 +31,40 @@ APP_SRC = bootloader/startup.s \
 
 .PHONY: all run debug clean
 
-all: $(BOOT) $(APP_IMG)
+all: $(BOOT) $(IMG_A) $(IMG_B)
 
 $(BOOT): $(BOOT_SRC) bootloader/image.h linker/bootloader.ld
 	mkdir -p build
 	$(CC) $(CFLAGS) $(LDFLAGS) -T linker/bootloader.ld $(BOOT_SRC) -o $@
 
-$(APP): $(APP_SRC) linker/application.ld
+$(APP_A): $(APP_SRC) linker/application.ld
 	mkdir -p build
-	$(CC) $(CFLAGS) $(LDFLAGS) -T linker/application.ld $(APP_SRC) -o $@
+	$(CC) $(CFLAGS) -DAPP_SLOT=1 $(LDFLAGS) -T linker/application.ld $(APP_SRC) -o $@
 
-$(APP_BIN): $(APP)
+$(APP_B): $(APP_SRC) linker/application_b.ld
+	mkdir -p build
+	$(CC) $(CFLAGS) -DAPP_SLOT=2 $(LDFLAGS) -T linker/application_b.ld $(APP_SRC) -o $@
+
+build/%.bin: build/%.elf
 	$(OBJCOPY) -O binary $< $@
 
-$(APP_IMG): $(APP_BIN) tools/package_image.py
+$(IMG_A): $(BIN_A) tools/package_image.py
 	python3 tools/package_image.py $< $@ --version 1
+
+$(IMG_B): $(BIN_B) tools/package_image.py
+	python3 tools/package_image.py $< $@ --version 2
 
 run: all
 	qemu-system-arm -M mps2-an385 -nographic \
 	-kernel $(BOOT) \
-	-device loader,file=$(IMAGE),addr=0x10000,force-raw=on
+	-device loader,file=$(IMAGE_A),addr=0x10000,force-raw=on \
+	-device loader,file=$(IMAGE_B),addr=0x90000,force-raw=on
 
 debug: all
 	qemu-system-arm -M mps2-an385 -nographic \
 	-kernel $(BOOT) \
-	-device loader,file=$(IMAGE),addr=0x10000,force-raw=on \
+	-device loader,file=$(IMAGE_A),addr=0x10000,force-raw=on \
+	-device loader,file=$(IMAGE_B),addr=0x90000,force-raw=on \
 	-S -s
 
 clean:
