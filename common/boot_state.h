@@ -11,6 +11,8 @@
 #define BOOT_B_CONFIRMED 0xB0070004UL
 #define BOOT_B_REJECTED  0xB0070005UL
 
+#define BOOT_B_INSTALL 0xB0070006UL
+
 static inline uint32_t boot_state_read(void)
 {
     return *(volatile uint32_t *)BOOT_STATE_ADDR;

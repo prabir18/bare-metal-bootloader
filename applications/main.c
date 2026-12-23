@@ -85,6 +85,14 @@ int main(void) {
             system_reset();
         }
 
+        if (command == 'i') {
+            uart_puts("Firmware installation requested\n");
+
+            boot_state_write(BOOT_B_INSTALL);
+
+            system_reset();
+        }
+
 #else
 
         if (command == 'c' &&
