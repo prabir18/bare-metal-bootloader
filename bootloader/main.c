@@ -58,13 +58,6 @@ int main(void)
 
     uart_puts("ARM cortex-m3 is running\n");
 
-    volatile const uint32_t *vectors = (volatile const uint32_t *)APP_BASE;
-
-    uint32_t app_sp = vectors[0];
-    uint32_t app_reset = vectors[1];
-
-    uint32_t reset_addr = app_reset & ~1U;
-
     // vector table validation
     uart_puts("Validating firmware...\n");
 
