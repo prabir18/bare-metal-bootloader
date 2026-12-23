@@ -1,4 +1,3 @@
-
 #include <stdint.h>
 
 #define UART0_BASE 0x40004000UL
@@ -36,6 +35,7 @@ static void uart_puts(const char *str)
         if (*str == '\n') {
             uart_putc('\r');
         }
+
         uart_putc(*str++);
     }
 }
@@ -46,8 +46,7 @@ int main(void)
 
     uart_puts("\nBootloader started\n");
 
-    if (initialized_value == 1234 &&
-        zero_value == 0) {
+    if (initialized_value == 1234 && zero_value == 0) {
         uart_puts("Memory initialized OK\n");
     } else {
         uart_puts("Memory initialization fail\n");
