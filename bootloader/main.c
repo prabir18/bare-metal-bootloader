@@ -1,5 +1,6 @@
 #include <stdint.h>
 #include "image.h"
+#include "../common/boot_state.h"
 
 #define UART0_BASE 0x40004000UL
 
@@ -68,25 +69,70 @@ static void try_boot_slot(uint32_t base, const char *name) {
 }
 
 
+
 int main(void) {
     uart_init();
 
     uart_puts("\nBootloader started\n");
 
-    if (initialized_value == 1234 &&
-        zero_value == 0) {
-        uart_puts("Memory initialized OK\n");
+    uint32_t state = boot_state_read();
+
+    switch (state) {
+
+    case BOOT_B_PENDING:
+        uart_puts("Starting trial boot of B\n");
+
+        boot_state_write(BOOT_B_TRIAL);
+
+        try_boot_slot(SLOT_B_BASE, "B");
+
+        uart_puts("Update rejected\n");
+        boot_state_write(BOOT_B_REJECTED);
+
+        try_boot_slot(SLOT_A_BASE, "A");
+        break;
+
+    case BOOT_B_TRIAL:
+        uart_puts("Unconfirmed boot detected\n");
+        uart_puts("Rolling back to Slot A\n");
+
+        boot_state_write(BOOT_B_REJECTED);
+
+        try_boot_slot(SLOT_A_BASE, "A");
+        break;
+
+    case BOOT_B_CONFIRMED:
+        uart_puts("Slot B is confirmed\n");
+
+        try_boot_slot(SLOT_B_BASE, "B");
+
+        boot_state_write(BOOT_B_REJECTED);
+
+        try_boot_slot(SLOT_A_BASE, "A");
+        break;
+
+    case BOOT_B_REJECTED:
+        uart_puts("Previously rejected update\n");
+
+        try_boot_slot(SLOT_A_BASE, "A");
+        break;
+
+    case BOOT_A_CONFIRMED:
+    default:
+        boot_state_write(BOOT_A_CONFIRMED);
+
+        try_boot_slot(SLOT_A_BASE, "A");
+
+        uart_puts("Attempting fallback...\n");
+
+        boot_state_write(BOOT_B_TRIAL);
+
+        try_boot_slot(SLOT_B_BASE, "B");
+
+        boot_state_write(BOOT_B_REJECTED);
+        break;
     }
 
-    /* Try primary firmware */
-    try_boot_slot(SLOT_A_BASE, "A");
-
-    /* Only reached if Slot A is invalid */
-    uart_puts("Attempting fallback...\n");
-
-    try_boot_slot(SLOT_B_BASE, "B");
-
-    /* Neither slot could be booted */
     uart_puts("No valid firmware available!\n");
 
     while (1) {

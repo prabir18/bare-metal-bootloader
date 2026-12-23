@@ -33,15 +33,15 @@ APP_SRC = bootloader/startup.s \
 
 all: $(BOOT) $(IMG_A) $(IMG_B)
 
-$(BOOT): $(BOOT_SRC) bootloader/image.h linker/bootloader.ld
+$(BOOT): $(BOOT_SRC) bootloader/image.h linker/bootloader.ld common/boot_state.h
 	mkdir -p build
 	$(CC) $(CFLAGS) $(LDFLAGS) -T linker/bootloader.ld $(BOOT_SRC) -o $@
 
-$(APP_A): $(APP_SRC) linker/application.ld
+$(APP_A): $(APP_SRC) linker/application.ld common/boot_state.h
 	mkdir -p build
 	$(CC) $(CFLAGS) -DAPP_SLOT=1 $(LDFLAGS) -T linker/application.ld $(APP_SRC) -o $@
 
-$(APP_B): $(APP_SRC) linker/application_b.ld
+$(APP_B): $(APP_SRC) linker/application_b.ld common/boot_state.h
 	mkdir -p build
 	$(CC) $(CFLAGS) -DAPP_SLOT=2 $(LDFLAGS) -T linker/application_b.ld $(APP_SRC) -o $@
 
