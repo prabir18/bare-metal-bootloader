@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include "image.h"
 
 #define UART0_BASE 0x40004000UL
 
@@ -40,9 +41,6 @@ static void uart_puts(const char *str)
     }
 }
 
-#define APP_BASE 0x00010000UL
-#define APP_END  0x00090000UL
-
 extern void jump_to_application(uint32_t address)
     __attribute__((noreturn));
 
@@ -68,19 +66,25 @@ int main(void)
     uint32_t reset_addr = app_reset & ~1U;
 
     // vector table validation
-    if (app_sp > 0x20000000UL &&
-        app_sp <= 0x20400000UL &&
-        (app_sp & 7U) == 0 &&
-        (app_reset & 1U) &&
-        reset_addr >= APP_BASE &&
-        reset_addr < APP_END) {
+    uart_puts("Validating firmware...\n");
 
+    const char *error = image_validate(
+        APP_SLOT_BASE,
+        APP_SLOT_SIZE
+    );
+
+    if (error == 0) {
+        uart_puts("Firmware validation successful\n");
         uart_puts("Jumping to application...\n");
 
-        jump_to_application(APP_BASE);
+        jump_to_application(
+            APP_SLOT_BASE + IMAGE_HEADER_SIZE
+        );
     }
 
-    uart_puts("Invalid application!\n");
+    uart_puts("Firmware rejected: ");
+    uart_puts(error);
+    uart_puts("\n");
 
     while (1) {
         __asm volatile ("wfi");
