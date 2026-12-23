@@ -29,7 +29,7 @@ BOOT_SRC = bootloader/startup.s \
 APP_SRC = bootloader/startup.s \
           applications/main.c
 
-.PHONY: all run debug clean
+.PHONY: all run debug clean test
 
 all: $(BOOT) $(IMG_A) $(IMG_B)
 
@@ -69,3 +69,6 @@ debug: all
 
 clean:
 	rm -rf build
+
+test: all
+	python3 tools/test_boot.py
